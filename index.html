@@ -184,7 +184,7 @@
       border-color: var(--primary);
     }
 
-    /* TARJETAS DE ANÉCDOTAS / ESTADO PRÓXIMAMENTE */
+    /* TARJETAS DE ANÉCDOTAS */
     .section-title {
       font-size: 1.35rem;
       color: var(--primary);
@@ -297,23 +297,49 @@
       font-size: 0.95rem;
     }
 
-    /* PIE DE PÁGINA */
+    /* PIE DE PÁGINA Y CONTADOR DE VISITAS */
     footer {
       text-align: center;
-      padding: 2rem 1rem;
+      padding: 2rem 1rem 2.5rem;
       color: var(--muted);
       font-size: 0.88rem;
       border-top: 1px solid var(--border);
+      background: #efe9dd;
+    }
+
+    .visitor-counter-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.55rem 1.2rem;
+      border-radius: 999px;
+      margin: 1rem auto 0.75rem;
+      box-shadow: 0 3px 10px rgba(31, 36, 33, 0.06);
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    .visitor-counter-box strong {
+      background: var(--primary);
+      color: #fff;
+      padding: 0.15rem 0.65rem;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+      font-size: 0.95rem;
     }
 
     .admin-trigger {
+      display: block;
+      margin: 0.5rem auto 0;
       background: none;
       border: none;
       color: var(--muted);
       text-decoration: underline;
       cursor: pointer;
       font-size: 0.82rem;
-      margin-top: 0.5rem;
     }
 
     /* MODAL ADMIN PARA GENERAR NUEVAS ENTRADAS FÁCILMENTE */
@@ -418,6 +444,13 @@
   <footer>
     <p><strong>Audioteca Escolar — Escuela Primaria General Vicente Guerrero</strong></p>
     <p>Colonia Vicente Guerrero, Guadalupe, Nuevo León • Proyecto educativo y cultural sin fines de lucro.</p>
+
+    <!-- CONTADOR DE VISITAS -->
+    <div class="visitor-counter-box" title="Total de visitas registradas a esta audioteca">
+      <span>👁️ Visitas a la audioteca:</span>
+      <strong id="visitCounter">Cargando...</strong>
+    </div>
+
     <button class="admin-trigger" onclick="openAdmin()">⚙️ Herramienta para agregar audios (Docente)</button>
   </footer>
 
@@ -462,8 +495,6 @@
   <script>
     // =========================================================================
     // CATÁLOGO DE ANÉCDOTAS
-    // Cuando tengas tus archivos .mp3 subidos a GitHub, solo cambia "audioUrl"
-    // poniendo el nombre del archivo (ej. "anecdota1.mp3") y agrega más bloques.
     // =========================================================================
     const ANECDOTAS = [
       {
@@ -472,7 +503,7 @@
         decada: "Fundación y Años 60-70",
         anio: "Década de 1960-1970",
         descripcion: "Espacio reservado para las primeras grabaciones sobre cómo nació la Primaria General Vicente Guerrero y cómo era la colonia en sus inicios.",
-        audioUrl: "" // Ejemplo cuando lo subas: "audios/primeros-anos.mp3"
+        audioUrl: ""
       },
       {
         titulo: "Recuerdos del recreo y los festivales escolares",
@@ -556,6 +587,27 @@
 
     searchInput.addEventListener('input', renderCards);
 
+    // =========================================================================
+    // CONTADOR GLOBAL DE VISITAS (CounterAPI + respaldo local)
+    // =========================================================================
+    async function updateVisitCounter() {
+      const counterEl = document.getElementById('visitCounter');
+      const namespace = 'jahaziel86-audioteca-vicente-guerrero';
+      const key = 'visitas';
+
+      try {
+        const res = await fetch(`https://api.counterapi.dev/v1/${namespace}/${key}/up`);
+        if (!res.ok) throw new Error('Error en servicio de contador');
+        const data = await res.json();
+        counterEl.textContent = Number(data.count).toLocaleString('es-MX');
+      } catch (err) {
+        // Respaldo si el navegador bloquea peticiones externas
+        let localVisits = parseInt(localStorage.getItem('vg_local_visits') || '0', 10) + 1;
+        localStorage.setItem('vg_local_visits', localVisits);
+        counterEl.textContent = localVisits.toLocaleString('es-MX');
+      }
+    }
+
     // Funciones del asistente para generar fichas
     function openAdmin() { document.getElementById('adminModal').classList.add('open'); }
     function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }
@@ -575,6 +627,7 @@
     }
 
     renderCards();
+    updateVisitCounter();
   </script>
 </body>
 </html>
